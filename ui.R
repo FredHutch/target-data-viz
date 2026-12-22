@@ -31,6 +31,8 @@ ui <- dashboardPage(
   .main-sidebar .selectize-dropdown { background-color: #4a4a4a !important; color: #FFFFFF !important; font-weight: bold;}
 ")),
     sidebarMenu(
+                id = "sdbr",  # needed by the "See targeted therapies" button
+                
                 
                 #---------- Gene of interest input text box -------------#
                 textInput("geneInput",
@@ -93,12 +95,12 @@ ui <- dashboardPage(
                 #-------- Disease selection -----------------------------#
                 
                 selectInput("leukemiaSelection", label = "Select cancer",
-                            choices = c("AML", "BALL", "TALL", "CCLE", "PCGP", "CLL", "MM", "MDS"),
+                            choices = DISEASES,
                             selected = "AML"),
                 
                 #--------- Cohort selection -----------------------------#
                 
-                radioButtons("expDataCohort", choices = c("TARGET", "BEAT" = "BeatAML", "SWOG", "TCGA" = "TCGA", "PCGP AML", "MLL AML"), 
+                radioButtons("expDataCohort", choices = cohort_choices("AML"), 
                              label = "Select cohort", 
                              selected = "TARGET"),
                 
@@ -142,7 +144,7 @@ ui <- dashboardPage(
                 menuItem("Other Cancers", tabName = "cancertype", icon = icon("disease")),
                 
                 br(),
-                p("DataViz v2.0.7", style = "padding-left: 15px; font-style: italic;")
+                p("DataViz v2.0.8", style = "padding-left: 15px; font-style: italic;")
     )
   ),  
   
