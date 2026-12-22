@@ -26,25 +26,8 @@ server <- function(input, output, session) {
   
   observeEvent(input$leukemiaSelection, {
     
-    choices <- switch(input$leukemiaSelection,
-                      "AML" = dataset_choices$aml,
-                      "BALL" = dataset_choices$all, 
-                      "TALL" = dataset_choices$tall,
-                      "CCLE" = dataset_choices$ccle,
-                      "PCGP" = dataset_choices$pcgp,
-                      "CLL" = dataset_choices$cll,
-                      "MM" = dataset_choices$mm,
-                      "MDS" = dataset_choices$mds) 
-    
-    selected <- switch(input$leukemiaSelection,
-                       "AML" = "TARGET",
-                       "BALL" = "StJude",
-                       "TALL" = "GMKF",
-                       "CCLE" = "CCLE",
-                       "PCGP" = "PCGP",
-                       "CLL" = "CLL",
-                       "MM" = "MM",
-                       "MDS" = "MLL MDS")
+    choices <- cohort_choices(input$leukemiaSelection)
+    selected <- choices[[1]]
     
     updateRadioButtons(
       session = session,
@@ -60,69 +43,12 @@ server <- function(input, output, session) {
   })
   
   expData <- reactive({
-    # Select base matrix based on cohort
-    matrix <- switch(input$expDataCohort,
-                     "SWOG" = swog_expData,
-                     "BeatAML" = beatAML_expData,
-                     "TARGET" = NULL,  # Placeholder, will be assigned below
-                     "TCGA" = laml_expData,
-                     "StJude" = stjude_expData,
-                     "GMKF" = gmkf_expData,
-                     "CCLE" = ccle_expData,
-                     #"LEUCEGENE" = leuce_expData,
-                     "PCGP AML" = pcgp_aml_expData,
-                     "PCGP" = pcgp_expData,
-                     "CLL" = cll_expData,
-                     "MM" = mm_expData,
-                     "MLL AML" = mll_aml_expData,
-                     "MLL MDS" = mll_mds_expData)
-    
-    # Handle TARGET cohort separately
-    if (input$expDataCohort == "TARGET") {
-      if (input$aligner == "star") {
-        # Default to diagnostic timepoint
-        matrix <- switch(input$timepoint,
-                         "diagnostic" = target_expData38_STAR_Dx, 
-                         "remission" = target_expData38_STAR_Rem,
-                         "relapse" = target_expData38_STAR_Rel)
-        
-        genenames <- matrix$name
-        matrix <- matrix[,c(-1:-2)]
-        rownames(matrix) <- genenames
-        
-      } else if (input$aligner == "kallisto") {
-        # No timepoint selection for kallisto
-        matrix <- target_expData38
-      }
-    }
-    return(matrix)
+    get_expr(input$expDataCohort, input$aligner, input$timepoint)
   })
-  
-
   
   # Reactive variable that stores the clinical data elements for the selected cohort
   studyData <- reactive({
-    if (input$expDataCohort == "TARGET") {
-      switch(input$aligner,
-             "star" = target_mani,    # Use target_mani for STAR aligner
-             "kallisto" = target_cde) # Use target_cde for Kallisto aligner
-    } else {
-      switch(input$expDataCohort,
-             "SWOG" = swog_cde,
-             "BeatAML" = beatAML_cde,
-             "TCGA" = laml_cde,
-             "StJude" = stjude_cde,
-             "GMKF" = gmkf_cde,
-             "CCLE" = ccle_cde,
-             #"LEUCEGENE" = leuce_mani,
-             "PCGP AML" = pcgp_mani,
-             "PCGP" = pcgp_total_mani,
-             "CLL" = cll_mani,
-             "MM" = mm_mani,
-             "MLL AML" = mll_aml_mani,
-             "MLL MDS" = mll_mds_mani
-             )
-    }
+    get_clin(input$expDataCohort, input$aligner)
   })
   
   # Creating a variable that will be used to reactively pass the gene of interest into each module,
@@ -139,7 +65,7 @@ server <- function(input, output, session) {
       symbol <- toupper(input$geneInput)
     }
     return(symbol)
-  })
+  }) %>% debounce(600)  # wait until typing pauses, e.g. don't plot CD3 on the way to CD33
   
   alignment <- reactiveVal("star")  # Default aligner is "star"
   
